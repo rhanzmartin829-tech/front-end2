@@ -1,0 +1,201 @@
+==========================================================================
+ DASHBOARD UPDATE - STEP BY STEP
+ (Admin dashboard + User dashboard, shown right after login)
+==========================================================================
+
+WHAT'S NEW
+----------
+After logging in, everyone now lands on a DASHBOARD (home page), with
+navigation tabs under the top bar:
+
+  ADMIN sees 3 tabs:   Dashboard | Users | My profile
+  NORMAL USER sees 2:  Dashboard | My profile
+
+ADMIN DASHBOARD shows
+  - Welcome message and today's date
+  - Stat cards: total users, admins, regular users, average age
+    (if the role column does not exist yet: total users, how many have a
+     phone number, how many have a birthday, average age)
+  - Upcoming birthdays in the next 30 days (who, date, age they turn,
+    "Today" / "Tomorrow" / "In 5 days")
+  - "Users by age" bar chart
+  - Buttons: Refresh, Manage users
+
+USER DASHBOARD shows (only the person's OWN data)
+  - Welcome message and today's date
+  - Cards: your age, days until your next birthday, profile completeness %,
+    account type
+  - Your details (name, email, phone, birthday)
+  - A profile checklist and a "Complete my profile" shortcut
+  - Button: Edit my profile
+
+The old user-management screen (table + add/edit/delete) is not gone. It
+is now the "Users" tab, visible to admins only.
+
+THE BACKEND DID NOT CHANGE. You only need the new frontend.zip.
+No new packages are needed, so you do NOT have to run npm install again
+if you already did (running it again is harmless).
+
+
+--------------------------------------------------------------------------
+ STEP 1: STOP THE FRONTEND
+--------------------------------------------------------------------------
+In the frontend terminal press Ctrl+C. (The backend can keep running.)
+
+--------------------------------------------------------------------------
+ STEP 2: PUT THE NEW FILES IN PLACE
+--------------------------------------------------------------------------
+OPTION A - Replace the whole frontend (easiest)
+  1. Rename your current "frontend" folder to "frontend_old".
+  2. Extract the new frontend.zip. You get a fresh "frontend" folder.
+  3. If you changed frontend/.env, copy it over (it only needs
+     VITE_API_URL=http://localhost:3000).
+  4. Open a terminal in the new "frontend" folder and run:
+         npm install
+  5. If you had renamed the app (e.g. "STO. Rosario Portal"), your
+     rename was in the old files. Redo it in ONE place now (Step 5).
+
+OPTION B - Copy only the changed files (keeps your own edits)
+  Files NEW:
+    src/config.ts
+    src/hooks/useView.ts
+    src/utils/stats.ts
+    src/components/Layout.tsx
+    src/pages/AdminDashboard.tsx
+    src/pages/UserDashboard.tsx
+    src/pages/Users.tsx          (this is the old Dashboard.tsx renamed)
+  Files CHANGED:
+    src/App.tsx
+    src/types.ts                 (added the "View" type at the bottom)
+    src/utils/format.ts          (added formatMonthDay at the bottom)
+    src/components/Header.tsx    (uses APP_NAME)
+    src/pages/AuthPage.tsx       (uses APP_NAME)
+    src/pages/Profile.tsx        (no longer draws its own top bar)
+  File to DELETE after copying:
+    src/pages/Dashboard.tsx      (replaced by Users.tsx)
+
+--------------------------------------------------------------------------
+ STEP 3: START THE FRONTEND
+--------------------------------------------------------------------------
+    npm run dev
+
+Open http://localhost:5173 (make sure the backend is running too).
+
+--------------------------------------------------------------------------
+ STEP 4: TRY IT
+--------------------------------------------------------------------------
+AS ADMIN (your admin account):
+  1. Log in. You land on the ADMIN DASHBOARD.
+  2. Check the stat cards and the birthday list.
+  3. Click the "Users" tab or "Manage users": the table with add, edit,
+     delete (same as before).
+  4. Click "My profile" to see your own details.
+  5. Press F5: you stay on the same tab (the tab name is kept in the
+     address bar: #dashboard, #users, #profile).
+  6. Log out, then log in again: you start on the Dashboard.
+
+AS A NORMAL USER:
+  1. Log out. Click the "Register" tab, make a new account (it is always
+     a normal "user").
+  2. You land on the USER DASHBOARD, with only 2 tabs.
+  3. Try typing  http://localhost:5173/#users  in the address bar. You are
+     sent back to the dashboard (users cannot open the Users tab).
+     Even if someone bypassed this, the backend refuses with 403.
+  4. Click "Edit my profile" or the checklist link to add a phone number
+     and watch the "Profile complete" percentage change.
+
+NOTE: if the role column does not exist yet, EVERY account is treated as
+an admin (that is how the roles system works before you add the column),
+so everyone sees the admin dashboard. Run backend/sql/add_role.sql to
+turn on real roles (see AUTHENTICATION_GUIDE.txt, Step 9).
+
+--------------------------------------------------------------------------
+ STEP 5: CUSTOMIZE (all optional)
+--------------------------------------------------------------------------
+CHANGE THE APP NAME  (shown on the login page and the top bar)
+  Open src/config.ts and edit:
+      export const APP_NAME = "User Management";
+  For the browser TAB title, edit the <title> line in index.html.
+
+CHANGE "UPCOMING BIRTHDAYS" FROM 30 DAYS TO 60
+  src/pages/AdminDashboard.tsx, search for:  upcomingBirthdays(users, 30)
+  and change 30 to 60. Also change the "Next 30 days" text under the
+  heading.
+
+CHANGE THE AGE GROUPS
+  src/utils/stats.ts, function ageGroups(): edit the labels and the
+  min/max numbers.
+
+ADD ANOTHER STAT CARD
+  In src/pages/AdminDashboard.tsx, copy one <StatCard ... /> line and
+  change the label and value. Example:
+      <StatCard label="Without phone" value={stats.total - stats.withPhone} />
+
+ADD ANOTHER TAB
+  1. src/types.ts: add the name to the View type, e.g.
+         export type View = "dashboard" | "users" | "profile" | "reports";
+  2. src/hooks/useView.ts: allow it in readHash().
+  3. src/components/Layout.tsx: add it to the tabs list and SUBTITLES.
+  4. src/App.tsx: add  {view === "reports" && <Reports />}
+
+--------------------------------------------------------------------------
+ HOW IT WORKS (for learning)
+--------------------------------------------------------------------------
+  main.tsx   -> wraps everything in AuthProvider (who is logged in)
+  App.tsx    -> chooses: loading / login page / Layout with a tab
+  useView    -> reads and writes the tab name in the address bar (#users)
+  Layout     -> top bar (Header) + tabs + page area
+  AdminDashboard -> asks the backend GET /api/users (admins only), then
+                    calculates the numbers in the browser (utils/stats.ts)
+  UserDashboard  -> no extra request: uses the user's own data that came
+                    with the login
+  Users      -> the old management screen
+  Profile    -> edit your own details
+
+Why the birthday math is in its own file (utils/stats.ts): it only uses
+plain year/month/day numbers, never JavaScript Date objects from the
+server. That avoids the same timezone bug that once showed 2003-01-19.
+
+--------------------------------------------------------------------------
+ TROUBLESHOOTING
+--------------------------------------------------------------------------
+PROBLEM: Blank page or errors after copying files (Option B)
+FIX:     A file is missing. Check every NEW file in Step 2 exists, and
+         that src/pages/Dashboard.tsx was deleted. Stop and restart
+         npm run dev.
+
+PROBLEM: "Cannot find module '../hooks/useView'"
+FIX:     The folder src/hooks/ and file useView.ts were not copied.
+
+PROBLEM: The admin dashboard says "You do not have permission"
+FIX:     The account is a normal user. Make it admin in Supabase:
+           UPDATE users_info SET role = 'admin'
+           WHERE LOWER(email) = LOWER('you@example.com');
+         then log out and in.
+
+PROBLEM: Normal users also see the admin dashboard
+FIX:     The role column does not exist yet (or the backend was not
+         restarted after adding it). Run sql/add_role.sql, restart the
+         backend, log out and in.
+
+PROBLEM: Birthday cards or age chart look empty
+FIX:     Those need users to have a birthday. Edit users and fill in the
+         Birthday field. Users registered with the older API without a
+         birthday show under "No birthday".
+
+PROBLEM: A new user's age shows 0 or "Under 18" unexpectedly
+FIX:     Users created through the API WITHOUT a date get today's date
+         as their birthday (old default). Edit them and set the real
+         birthday.
+
+PROBLEM: The old tab stays after login
+FIX:     Clear the address bar part after "#" or press Ctrl+Shift+R.
+
+IDEA FOR LATER: "new users this month" needs a created-at time, which
+your table does not store yet. It can be added with
+  ALTER TABLE users_info ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+plus a small backend change. Ask me and I will add it.
+
+==========================================================================
+ END
+==========================================================================
