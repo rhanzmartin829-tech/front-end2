@@ -45,12 +45,14 @@ function LoginForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       {(error || notice) && (
-        <div className={
-          "rounded-xl border p-3 text-sm " +
-          (error
-            ? "border-red-200 bg-red-50 text-red-700"
-            : "border-amber-200 bg-amber-50 text-amber-800")
-        }>
+        <div
+          className={
+            "rounded-xl border p-3 text-sm " +
+            (error
+              ? "border-red-200 bg-red-50 text-red-700"
+              : "border-amber-200 bg-amber-50 text-amber-800")
+          }
+        >
           {error || notice}
         </div>
       )}
@@ -136,23 +138,16 @@ export default function AuthPage() {
             </div>
           </header>
 
-          {/* TABS */}
-          <div className="mb-6 grid grid-cols-2 rounded-full border border-teal-100 bg-teal-50 p-1">
-            {(["login", "register"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMode(m)}
-                className={
-                  "rounded-full py-3 text-base font-bold transition " +
-                  (mode === m
-                    ? "bg-teal-600 text-white shadow-md"
-                    : "text-slate-700 hover:bg-teal-100")
-                }
-              >
-                {m === "login" ? "Log in" : "Register"}
-              </button>
-            ))}
+          {/* LOGIN HEADING - REGISTER TAB REMOVED */}
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold text-slate-900">
+              {mode === "login" ? "Welcome Back!" : "Create an Account"}
+            </h2>
+            <p className="mt-2 text-sm text-slate-500">
+              {mode === "login"
+                ? "Please enter your credentials to continue."
+                : "Fill in your details to get started."}
+            </p>
           </div>
 
           {/* FORM */}
@@ -165,10 +160,12 @@ export default function AuthPage() {
             />
           )}
 
+          {/* BOTTOM REGISTER / LOGIN LINK */}
           <p className="mt-7 text-center text-base text-slate-700">
             {mode === "login"
               ? "No account yet? "
               : "Already registered? "}
+
             <button
               type="button"
               onClick={() =>
@@ -181,7 +178,7 @@ export default function AuthPage() {
           </p>
         </section>
 
-        {/* RIGHT: ACTUAL GENERATED IMAGE */}
+        {/* RIGHT: IMAGE */}
         <div className="relative hidden min-h-[620px] overflow-hidden bg-teal-700 lg:block">
           <img
             src="/sto-rosario-right-panel.webp"
